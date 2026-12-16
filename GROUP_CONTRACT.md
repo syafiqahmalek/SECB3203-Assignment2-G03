@@ -53,6 +53,6 @@ explain every line, and signs the log and this contract. We never give an AI too
 ## 8. Signatures
 
 - Signed: <full name>, <matric number>, <date>
-- Signed: <full name>, <matric number>, <date>
+- Signed: NUR ATHIRAH BINTI ABASA, A24CS0158
 - Signed: <full name>, <matric number>, <date>
 - Signed: <full name>, <matric number>, <date>
