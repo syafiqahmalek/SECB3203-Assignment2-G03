@@ -18,7 +18,7 @@
 ## Entry 1
 
 - Date: 16 December 2026, 20:45
-- Tool: OpenAI (2026). ChatGPT (GPT-6). Retrieved [actual access date] from https://chatgpt.com
+- Tool: OpenAI (2026). ChatGPT (GPT-6). Retrieved 16 December 2026 from https://chatgpt.com
 - Purpose: hint
 - Prompt: "can you guide me on the requirements for T1 in a2_expression.py and explain how i should approach the data cleaning function and ExpressionDataset class?"
 - Output: Explained the responsibilities of gene_columns(), clean_expression() and ExpressionDataset, including data validation, duplicate handling, missing-value treatment, properties and array conversion
@@ -29,7 +29,7 @@
 ## Entry 2
 
 - Date: 16 December 2026, 21:40
-- Tool: OpenAI (2026). ChatGPT (GPT-6). Retrieved [actual access date] from https://chatgpt.com
+- Tool: OpenAI (2026). ChatGPT (GPT-6). Retrieved 16 December 2026 from https://chatgpt.com
 - Purpose: review
 - Prompt: "can you review my clean_expression() function and check whether the order of handling duplicate sample IDs, invalid conditions, negative gene values and missing gene values is correct according to the assignment requirements? i also want to make sure that the function keeps the correct duplicate row and does not modify the original input data"
 - Output: Reviewed the data-cleaning sequence and explained why duplicate handling should consider the number of missing gene values, why the first row should be retained when there is a tie, and why invalid rows should be removed before filling missing values with gene medians
