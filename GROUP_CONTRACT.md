@@ -54,5 +54,5 @@ explain every line, and signs the log and this contract. We never give an AI too
 
 - Signed: NUR SYAFIQAH BINTI ABDUL MALEK, A24CS0167, 16 December 2026
 - Signed: NUR ATHIRAH BINTI ABASA, A24CS0158
-- Signed: <full name>, <matric number>, <date>
+- Signed: ABDUL RASYID BIN ABD GANI@GHANI, A24CS0030, 16 December 2026
 - Signed: GUO KEXIN, X26EC0009, 16 December 2026
