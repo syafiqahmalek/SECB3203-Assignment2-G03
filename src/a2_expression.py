@@ -21,7 +21,10 @@ CLI_ARGUMENTS = 2
 
 def gene_columns(df: pd.DataFrame) -> list[str]:
     """Names of the gene columns (they start with GENE_PREFIX), in table order."""
-    raise NotImplementedError("TODO: implement gene_columns")
+    return [
+        column for column in df.columns
+        if isinstance(column, str) and column.startswith(GENE_PREFIX)
+    ]
 
 
 def clean_expression(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
@@ -37,7 +40,62 @@ def clean_expression(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
     Rows stay in file order. The log has the keys rows_in, rows_out, duplicates_removed,
     invalid_removed and missing_filled (all ints).
     """
-    raise NotImplementedError("TODO: implement clean_expression")
+    cleaned = raw.copy(deep=True)
+    rows_in = len(cleaned)
+
+    # 1. standardise sample IDs and condition labels
+    cleaned["sample"] = (cleaned["sample"].astype("string").str.strip().str.upper())
+    cleaned["condition"] = (cleaned["condition"].astype("string").str.strip().str.lower())
+
+    # 2. convert gene columns to numeric values
+    genes = gene_columns(cleaned)
+    cleaned[genes] = cleaned[genes].apply(pd.to_numeric, errors="coerce")
+
+    # 3. keep the row with the fewest missing gene values per sample
+    missing_counts = cleaned[genes].isna().sum(axis=1)
+
+    position_column = "_t1_original_position"
+    while position_column in cleaned.columns:
+        position_column += "_"
+
+    missing_column = "_t1_missing_count"
+    while missing_column in cleaned.columns or missing_column == position_column:
+        missing_column += "_"
+
+    cleaned[position_column] = np.arange(len(cleaned))
+    cleaned[missing_column] = missing_counts.to_numpy()
+
+    cleaned = cleaned.sort_values(
+        [missing_column, position_column],
+        kind="stable",
+    )
+    cleaned = cleaned.drop_duplicates(subset="sample", keep="first")
+    cleaned = cleaned.sort_values(position_column, kind="stable")
+
+    duplicates_removed = rows_in - len(cleaned)
+
+    cleaned = cleaned.drop(columns=[missing_column, position_column])
+
+    # 4. remove invalid conditions and rows with negative gene values
+    invalid_rows = (~cleaned["condition"].isin(CONDITIONS)| cleaned[genes].lt(0).any(axis=1))
+    invalid_removed = int(invalid_rows.sum())
+    cleaned = cleaned.loc[~invalid_rows].copy()
+
+    # 5. fill missing gene values with each gene's median
+    missing_filled = int(cleaned[genes].isna().sum().sum())
+    cleaned[genes] = cleaned[genes].fillna(cleaned[genes].median())
+
+    cleaned = cleaned.reset_index(drop=True)
+
+    log = {
+        "rows_in": int(rows_in),
+        "rows_out": int(len(cleaned)),
+        "duplicates_removed": int(duplicates_removed),
+        "invalid_removed": int(invalid_removed),
+        "missing_filled": int(missing_filled),
+    }
+
+    return cleaned, log
 
 
 class ExpressionDataset:
@@ -54,43 +112,104 @@ class ExpressionDataset:
     def __init__(
         self, table: pd.DataFrame, *, scale: str = "raw", cleaning_log: dict | None = None
     ):
-        raise NotImplementedError("TODO: implement __init__")
+        # check the input type
+        if not isinstance(table, pd.DataFrame):
+            raise TypeError("table must be a pandas DataFrame")
+
+        # check that the required columns exist
+        if "sample" not in table.columns:
+            raise ValueError("table must contain a sample column")
+
+        if "condition" not in table.columns:
+            raise ValueError("table must contain a condition column")
+
+        # check that there is at least one row
+        if table.empty:
+            raise ValueError("table must contain at least one sample")
+
+        # find the gene columns
+        genes = gene_columns(table)
+
+        if not genes:
+            raise ValueError("table must contain at least one gene column")
+
+        # sample IDs must not be missing or repeated
+        if table["sample"].isna().any():
+            raise ValueError("sample IDs must not be missing")
+
+        if table["sample"].astype("string").str.strip().eq("").any():
+            raise ValueError("sample IDs must not be blank")
+
+        if table["sample"].duplicated().any():
+            raise ValueError("sample IDs must be unique")
+
+        # every condition must be control or treated
+        if not table["condition"].isin(CONDITIONS).all():
+            raise ValueError("conditions must be 'control' or 'treated'")
+
+        # every gene column must contain numeric, non missing values
+        for gene in genes:
+            if not pd.api.types.is_numeric_dtype(table[gene]):
+                raise ValueError(f"{gene} must contain numeric values")
+
+            if table[gene].isna().any():
+                raise ValueError(f"{gene} must not contain missing values")
+
+        # check scale
+        if scale not in SCALES:
+            raise ValueError(f"scale must be one of {SCALES}")
+
+        # negative values not allowed for raw or CPM data
+        if scale not in SIGNED_SCALES:
+            if table[genes].lt(0).any().any():
+                raise ValueError("gene values cannot be negative for this scale")
+
+        # store copies so changes outside the object cannot affect it
+        self._table = table.copy(deep=True)
+        self._scale = scale
+        self._log = (
+            {} if cleaning_log is None else dict(cleaning_log)
+        )
 
     @classmethod
     def from_raw(cls, raw: pd.DataFrame) -> "ExpressionDataset":
         """Clean a raw table with clean_expression and keep the cleaning log."""
-        raise NotImplementedError("TODO: implement from_raw")
+        cleaned, log = clean_expression(raw)
+        return cls(cleaned, scale="raw", cleaning_log=log)
 
     @property
     def table(self) -> pd.DataFrame:
         """A copy of the table, so callers cannot change the dataset by accident."""
-        raise NotImplementedError("TODO: implement table")
+        return self._table.copy(deep=True)
 
     @property
     def samples(self) -> list[str]:
-        raise NotImplementedError("TODO: implement samples")
+        return self._table["sample"].astype(str).tolist()
 
     @property
     def genes(self) -> list[str]:
-        raise NotImplementedError("TODO: implement genes")
+        return gene_columns(self._table)
 
     @property
     def scale(self) -> str:
-        raise NotImplementedError("TODO: implement scale")
+        return self._scale
 
     @property
     def cleaning_log(self) -> dict:
-        raise NotImplementedError("TODO: implement cleaning_log")
+        return self._log.copy()
 
     def __len__(self) -> int:
-        raise NotImplementedError("TODO: implement __len__")
+        return len(self._table)
 
     def __repr__(self) -> str:
-        raise NotImplementedError("TODO: implement __repr__")
+        return (
+            f"ExpressionDataset(samples={len(self)}, "
+            f"genes={len(self.genes)}, scale='{self.scale}')"
+        )
 
     def matrix(self) -> np.ndarray:
         """Float array with one row per gene and one column per sample (a copy)."""
-        raise NotImplementedError("TODO: implement matrix")
+        return self._table[self.genes].to_numpy(dtype=float).T.copy()
 
     def _rebuild(self, values: np.ndarray, scale: str) -> "ExpressionDataset":
         table = self.table
