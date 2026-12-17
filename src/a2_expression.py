@@ -250,7 +250,18 @@ class ExpressionDataset:
             ValueError: if metadata has no 'sample' column, repeats a sample id, or lacks a
                 sample of the dataset.
         """
-        raise NotImplementedError("TODO: implement with_metadata")
+        if "sample" not in metadata.columns:
+            raise ValueError("metadata must contain a sample column")
+
+        if metadata["sample"].duplicated().any():
+            raise ValueError("metadata repeats a sample id")
+
+        if not set(self.samples) <= set(metadata["sample"]):
+            raise ValueError("metadata lacks a sample of the dataset")
+
+        return self.table.merge(
+            metadata, on="sample", how="left", validate="one_to_one"
+        )
 
     def group_summary(
         self, by: str = "condition", metadata: pd.DataFrame | None = None
@@ -263,7 +274,27 @@ class ExpressionDataset:
         Raises:
             ValueError: if `by` cannot be found.
         """
-        raise NotImplementedError("TODO: implement group_summary")
+        table = self.table
+        if by not in table.columns:
+            if metadata is None:
+                raise ValueError(f"'{by}' is not a column of the table")
+
+            table = self.with_metadata(metadata)
+            if by not in table.columns:
+                raise ValueError(f"'{by}' was not found in the table or the metadata")
+
+        grouped = table.groupby(by, sort=True)[self.genes]
+        mean = grouped.mean()
+        std = grouped.std(ddof=1)
+        count = grouped.count()
+
+        columns = {}
+        for gene in self.genes:
+            columns[f"{gene}_mean"] = mean[gene]
+            columns[f"{gene}_std"] = std[gene]
+            columns[f"{gene}_count"] = count[gene]
+
+        return pd.DataFrame(columns, index=mean.index).reset_index()
 
     def rank_genes(self, top_n: int | None = None) -> pd.DataFrame:
         """Rank genes by |Welch t| (treated versus control), largest first, ties by gene name.
