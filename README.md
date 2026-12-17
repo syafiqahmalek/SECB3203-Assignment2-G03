@@ -44,7 +44,10 @@ which parts use NumPy and which use pandas.>
 
 ## Results and interpretation
 
-<Link to docs/interpretation.md and give the top gene of your counts ranking in one sentence.>
+See [docs/interpretation.md](docs/interpretation.md) for the full analysis.
+The top gene in the filtered counts ranking is `gene_12`
+(log2 fold change = 1.6579, Welch t = 30.8746), which shows higher treated
+expression in these synthetic data; this ranking is not a significance claim.
 
 ## Limitations
 
@@ -54,7 +57,7 @@ which parts use NumPy and which use pandas.>
 
 | Member | Main contributions | Commits |
 |---|---|---|
-| <name> | <files or methods> | <number> |
+| Guo Kexin (X26EC0009) | Implemented `rank_genes()`; added ranking tests; wrote `docs/interpretation.md` and contribution notes | 1 |
 
 ## AI use
 
