@@ -4,11 +4,13 @@
 
 - Course: SECB3203
 - Assessment: Assignment 2
-- Student name: Nur Syafiqah,
-- Matric no: A24CS0167,
+- Student name: Nur Syafiqah, Nur Athirah Abasa, 
+- Matric no: A24CS0167, A24CS0158, 
 - Group ID: G03
 - AI level: 2
-- Tools cited: OpenAI (2026). ChatGPT. Retrieved 16 December 2026 from https://chatgpt.com
+- Tools cited: 
+OpenAI (2026). ChatGPT. Retrieved 16 December 2026 from https://chatgpt.com
+Anthropic (2026). Claude (Claude Sonnet 5.5). Retrieved 17 December 2026 from https://claude.ai
 
 ## Declaration (tick exactly one)
 
@@ -36,3 +38,14 @@
 - Verified by: Compared the function with the cleaning rules in the assignment specification and ran the available pytest tests to check the implementation
 - My change: Reviewed the cleaning sequence, checked the duplicate selection logic and confirmed that the original input DataFrame was preserved using a deep copy. Kept the implementation after checking it against the required cleaning rules
 - Used in: src/a2_expression.py (clean_expression)
+
+## Entry 3
+
+- Date: 17 December 2026, 11:42
+- Tool: Anthropic (2026). Claude (Claude Sonnet 5.5). Retrieved 17 December 2026 from https://claude.ai
+- Purpose: explain
+- Prompt: "HELP ME TO DO THIS ASSIGNMENT 2 WITH STEP BY STEP EXPLANATION" (with the starter zip and the lab brief uploaded)
+- Output: A step-by-step plan: setup, checklist of Member 2's part from the brief: what with_metadata() and group_summary() must do, the tests to write, ruff and the Git commits. It contained no solution code.
+- Verified by: Compared the plan with the lab brief and checked my code with python -m pytest and ruff check src
+- My change: I accepted all the plan and working on the code myself and also referring to the lab brief document for any misunderstand i had
+- Used in: src/a2_expression.py (with_metadata(), group_summary()) and tests/test_a2_expression.py (with_metadata() and group_summary() part)
