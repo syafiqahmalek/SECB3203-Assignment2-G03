@@ -218,18 +218,41 @@ class ExpressionDataset:
 
     def cpm(self) -> "ExpressionDataset":
         """Counts per million, per sample. Needs scale 'raw'; ValueError if a sample total is 0."""
-        raise NotImplementedError("TODO: implement cpm")
+        if self._scale != "raw":
+            raise ValueError("cpm requires scale 'raw'")
+
+        values = self.matrix()
+        totals = values.sum(axis=0)
+        if np.any(totals == 0):
+            raise ValueError("sample total cannot be 0 for CPM normalisation")
+
+        cpm_values = (values / totals) * CPM_FACTOR
+        return self._rebuild(cpm_values, scale="cpm")
 
     def log2(self, pseudocount: float = 1.0) -> "ExpressionDataset":
         """log2(value + pseudocount). Needs scale 'raw' or 'cpm'; pseudocount must be > 0."""
-        raise NotImplementedError("TODO: implement log2")
+        if self._scale not in ("raw", "cpm"):
+            raise ValueError("log2 requires scale 'raw' or 'cpm'")
+        if isinstance(pseudocount, bool) or pseudocount <= 0:
+            raise ValueError("pseudocount must be > 0")
+
+        log_values = np.log2(self.matrix() + pseudocount)
+        return self._rebuild(log_values, scale="log2")
 
     def zscore(self) -> "ExpressionDataset":
         """Standardise each gene across samples (population std, ddof=0).
 
         A gene with zero variance becomes all 0.0. ValueError if already scale 'zscore'.
         """
-        raise NotImplementedError("TODO: implement zscore")
+        if self._scale == "zscore":
+            raise ValueError("zscore cannot be applied to scale 'zscore'")
+
+        values = self.matrix()
+        mean = values.mean(axis=1, keepdims=True)
+        std = values.std(axis=1, ddof=0, keepdims=True)
+        safe_std = np.where(std == 0, 1.0, std)
+        z_values = np.where(std == 0, 0.0, (values - mean) / safe_std)
+        return self._rebuild(z_values, scale="zscore")
 
     def filter_genes(self, min_cpm: float, min_samples: int) -> "ExpressionDataset":
         """Keep genes with CPM >= min_cpm in at least min_samples samples (raw counts needed).
@@ -239,7 +262,29 @@ class ExpressionDataset:
         Raises:
             ValueError: if min_samples is below 1 or above the number of samples, or no gene passes.
         """
-        raise NotImplementedError("TODO: implement filter_genes")
+        if self._scale != "raw":
+            raise ValueError("filter_genes requires scale 'raw'")
+        if (
+            isinstance(min_samples, bool)
+            or not isinstance(min_samples, (int, np.integer))
+            or min_samples < 1
+            or min_samples > len(self)
+        ):
+            raise ValueError(
+                "min_samples must be an integer between 1 and the number of samples"
+            )
+
+        cpm_values = self.cpm().matrix()
+        pass_counts = (cpm_values >= min_cpm).sum(axis=1)
+        keep_mask = pass_counts >= min_samples
+        kept_genes = [
+            gene for gene, keep in zip(self.genes, keep_mask, strict=True) if keep
+        ]
+        if not kept_genes:
+            raise ValueError("no gene passed the CPM filter")
+
+        filtered_table = self.table[["sample", "condition", *kept_genes]]
+        return ExpressionDataset(filtered_table, scale="raw", cleaning_log=self._log)
 
     def with_metadata(self, metadata: pd.DataFrame) -> pd.DataFrame:
         """Merge sample metadata onto the table (one row per sample on both sides).
@@ -386,7 +431,22 @@ def counts_to_dataset(counts: pd.DataFrame) -> ExpressionDataset:
     Raises:
         ValueError: if the 'gene' column is missing or a gene name does not start with GENE_PREFIX.
     """
-    raise NotImplementedError("TODO: implement counts_to_dataset")
+    if "gene" not in counts.columns:
+        raise ValueError("counts table must contain a 'gene' column")
+
+    gene_names = counts["gene"].astype(str).tolist()
+    if not all(name.startswith(GENE_PREFIX) for name in gene_names):
+        raise ValueError(f"every gene name must start with '{GENE_PREFIX}'")
+
+    sample_cols = [col for col in counts.columns if col != "gene"]
+    half = len(sample_cols) // 2
+    conditions = ["control"] * half + ["treated"] * (len(sample_cols) - half)
+
+    values = counts[sample_cols].to_numpy(dtype=float).T
+    table = pd.DataFrame(values, columns=gene_names)
+    table.insert(0, "condition", conditions)
+    table.insert(0, "sample", sample_cols)
+    return ExpressionDataset(table, scale="raw")
 
 
 def export_ranking(ranking: pd.DataFrame, path, decimals: int = 4) -> Path:
