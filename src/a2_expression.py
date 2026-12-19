@@ -420,8 +420,10 @@ class ExpressionDataset:
 
     def to_csv(self, path) -> Path:
         """Write the table to a CSV file (no index column); parent folders are created."""
-        raise NotImplementedError("TODO: implement to_csv")
-
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._table.to_csv(path, index=False)
+        return path
 
 def counts_to_dataset(counts: pd.DataFrame) -> ExpressionDataset:
     """Turn a genes x samples count table (first column 'gene') into a raw ExpressionDataset.
@@ -451,8 +453,10 @@ def counts_to_dataset(counts: pd.DataFrame) -> ExpressionDataset:
 
 def export_ranking(ranking: pd.DataFrame, path, decimals: int = 4) -> Path:
     """Write a ranking table to CSV: numbers rounded to `decimals`, no index, parents created."""
-    raise NotImplementedError("TODO: implement export_ranking")
-
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ranking.round(decimals).to_csv(path, index=False)
+    return path
 
 def load_params(path) -> dict:
     """Read the group parameters (data/params.json) into a dict."""

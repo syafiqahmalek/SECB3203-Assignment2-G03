@@ -5,8 +5,8 @@
 
 ## Group
 
-- Group ID: <your group id>
-- Members: <full name (matric)>, <full name (matric)>, <full name (matric)>
+- Group ID: G03
+- Members: <full name (matric)>, Nur Athirah Abasa (A24CS0158), <full name (matric)>
 
 ## What this project does
 
@@ -58,6 +58,7 @@ expression in these synthetic data; this ranking is not a significance claim.
 | Member | Main contributions | Commits |
 |---|---|---|
 | Guo Kexin (X26EC0009) | Implemented `rank_genes()`; added ranking tests; wrote `docs/interpretation.md` and contribution notes | 1 |
+| Nur Athirah binti Abasa (A24CS0158) | Implemented `with_metadata()`, `group_summary()`, `to_csv()` and `export_ranking()`; wrote tests for them in `tests/test_a2_expression.py`; maintained `AI_USE_LOG.md`; ran `ruff check src` | <number> |
 
 ## AI use
 
