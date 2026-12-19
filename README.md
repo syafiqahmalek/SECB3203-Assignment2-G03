@@ -6,7 +6,7 @@
 ## Group
 
 - Group ID: G03
-- Members: <full name (matric)>, Nur Athirah Abasa (A24CS0158), <full name (matric)>
+- Members: <full name (matric)>, Nur Athirah Abasa (A24CS0158), Abdul Rasyid Bin Abd Gani (A24CS0030)
 
 ## What this project does
 
@@ -59,7 +59,9 @@ expression in these synthetic data; this ranking is not a significance claim.
 |---|---|---|
 | Guo Kexin (X26EC0009) | Implemented `rank_genes()`; added ranking tests; wrote `docs/interpretation.md` and contribution notes | 1 |
 | Nur Athirah binti Abasa (A24CS0158) | Implemented `with_metadata()`, `group_summary()`, `to_csv()` and `export_ranking()`; wrote tests for them in `tests/test_a2_expression.py`; maintained `AI_USE_LOG.md`; ran `ruff check src` | <number> |
-
+|Abdul Rasyid bin Abd Ghani (A24CS0030)|Implemented counts_to_dataset(), cpm(), log2(), zscore() and filter_genes(); added unit tests for normalisation, filtering, and immutability in tests/test_a2_expression.py; drafted and completed README.md sections | <number> |
 ## AI use
 
 <One sentence: see AI_USE_LOG.md. Say what AI was used for and how you checked it.>
+-AI was used to assist with code implementations (such as normalisation, filtering, and tests) and every suggestion was verified by running python -m pytest
+-
