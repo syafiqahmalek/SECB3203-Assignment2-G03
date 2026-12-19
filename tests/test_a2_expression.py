@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from a2_expression import ExpressionDataset, clean_expression, counts_to_dataset
+from a2_expression import ExpressionDataset, clean_expression, counts_to_dataset, export_ranking
 
 
 def make_small_dataset():
@@ -65,7 +65,7 @@ def test_with_metadata_does_not_modify_its_inputs():
     dataset, metadata = make_small_dataset(), make_metadata()
     table_before, metadata_before = dataset.table, metadata.copy()
     merged = dataset.with_metadata(metadata)
-    merged.loc[0, "gene_A"] = 999.0  # changing the result must not touch the dataset
+    merged.loc[0, "gene_A"] = 999.0  
     pd.testing.assert_frame_equal(dataset.table, table_before)
     pd.testing.assert_frame_equal(metadata, metadata_before)
 
@@ -74,12 +74,12 @@ def test_group_summary_by_condition_matches_hand_calculation():
     summary = make_small_dataset().group_summary("condition")
     assert summary["condition"].tolist() == ["control", "treated"]
     control, treated = summary.iloc[0], summary.iloc[1]
-    # gene_A: control 1, 3 -> mean 2, var 2; treated 5, 9 -> mean 7, var 8
+
     assert control["gene_A_mean"] == pytest.approx(2.0)
     assert control["gene_A_std"] == pytest.approx(np.sqrt(2.0))
     assert treated["gene_A_mean"] == pytest.approx(7.0)
     assert treated["gene_A_std"] == pytest.approx(np.sqrt(8.0))
-    # gene_B: control 10, 20 -> mean 15, var 50; treated 30, 50 -> mean 40, var 200
+
     assert control["gene_B_mean"] == pytest.approx(15.0)
     assert control["gene_B_std"] == pytest.approx(np.sqrt(50.0))
     assert treated["gene_B_mean"] == pytest.approx(40.0)
@@ -100,10 +100,10 @@ def test_group_summary_column_order():
 def test_group_summary_by_metadata_column_is_sorted():
     summary = make_small_dataset().group_summary("batch", make_metadata())
     assert summary["batch"].tolist() == ["b1", "b2"]
-    # b1 = S1, S3: gene_A 1, 5 -> mean 3, var 8; b2 = S2, S4: gene_A 3, 9 -> mean 6, var 18
+
     assert summary["gene_A_mean"].tolist() == pytest.approx([3.0, 6.0])
     assert summary["gene_A_std"].tolist() == pytest.approx([np.sqrt(8.0), np.sqrt(18.0)])
-    # gene_B b1: 10, 30 -> mean 20; b2: 20, 50 -> mean 35
+
     assert summary["gene_B_mean"].tolist() == pytest.approx([20.0, 35.0])
     assert summary["gene_B_count"].tolist() == [2, 2]
 
@@ -114,16 +114,16 @@ def test_group_summary_sorts_groups_not_first_appearance():
         {"S1": "z", "S2": "a", "S3": "z", "S4": "a", "S9": "z"}
     )
     summary = make_small_dataset().group_summary("patient_group", metadata)
-    assert summary["patient_group"].tolist() == ["a", "z"]  # not ['z', 'a']
+    assert summary["patient_group"].tolist() == ["a", "z"]  
     assert summary["gene_A_mean"].tolist() == pytest.approx([6.0, 3.0])
 
 
 def test_group_summary_unknown_group_column_raises():
     dataset = make_small_dataset()
     with pytest.raises(ValueError):
-        dataset.group_summary("batch")  # not in the table and no metadata given
+        dataset.group_summary("batch")  
     with pytest.raises(ValueError):
-        dataset.group_summary("colour", make_metadata())  # not in the metadata either
+        dataset.group_summary("colour", make_metadata())  
 
 
 def test_group_summary_group_of_one_has_nan_std_and_count_one():
@@ -132,7 +132,7 @@ def test_group_summary_group_of_one_has_nan_std_and_count_one():
         {"S1": "z", "S2": "y", "S3": "x", "S4": "y", "S9": "x"}
     )
     summary = make_small_dataset().group_summary("patient_group", metadata)
-    row = summary[summary["patient_group"] == "z"].iloc[0]  # S1 is alone in group z
+    row = summary[summary["patient_group"] == "z"].iloc[0]  
     assert row["gene_A_count"] == 1
     assert np.isnan(row["gene_A_std"])
     assert row["gene_A_mean"] == pytest.approx(1.0)
@@ -258,3 +258,40 @@ def test_normalisation_and_filter_do_not_modify_original():
     assert ds.scale == "raw"
     assert ds.genes == original_genes
     np.testing.assert_allclose(ds.matrix(), original_matrix)
+
+
+def _csv_dataset_m2():
+    table = pd.DataFrame(
+        {
+            "sample": ["S1", "S2", "S3", "S4"],
+            "condition": ["control", "control", "treated", "treated"],
+            "gene_A": [1.0, 2.0, 3.0, 4.0],
+            "gene_B": [4.0, 3.0, 2.0, 9.0],
+        }
+    )
+    return ExpressionDataset(table)
+
+
+def test_to_csv_writes_table_without_index_and_creates_folders(tmp_path):
+    target = tmp_path / "new_folder" / "deeper" / "table.csv"
+    returned = _csv_dataset_m2().to_csv(target)
+    assert returned == target and target.exists()
+    written = pd.read_csv(target)
+    assert written.columns.tolist() == ["sample", "condition", "gene_A", "gene_B"]
+    assert len(written) == 4
+    assert written["gene_B"].tolist() == [4.0, 3.0, 2.0, 9.0]
+
+
+def test_export_ranking_rounds_and_has_no_index_column(tmp_path):
+    ranking = pd.DataFrame(
+        {"rank": [1, 2], "gene": ["gene_B", "gene_A"], "t_stat": [3.14159265, -1.23456789]}
+    )
+    before = ranking.copy()
+    target = tmp_path / "out" / "ranking.csv"
+    returned = export_ranking(ranking, target, decimals=2)
+    assert returned == target
+    written = pd.read_csv(target)
+    assert written.columns.tolist() == ["rank", "gene", "t_stat"]
+    assert written["t_stat"].tolist() == [3.14, -1.23]
+    assert written["gene"].tolist() == ["gene_B", "gene_A"]
+    pd.testing.assert_frame_equal(ranking, before)  
