@@ -3,7 +3,7 @@
 ## Group
 
 - Group ID: G03
-- Members: Guo Kexin (X26EC0009), Nur Athirah binti Abasa (A24CS0158), Abdul Rasyid bin Abd Ghani (A24CS0030)
+- Members: Nur Syafiqah binti Abdul Malek (A24CS0167), Guo Kexin (X26EC0009), Nur Athirah binti Abasa (A24CS0158), Abdul Rasyid bin Abd Ghani (A24CS0030)
 
 ## What this project does
 
@@ -46,8 +46,14 @@ ruff check src
 
 ## Our parameters
 
-Our `pseudocount`, `min_cpm`, `min_samples` and `top_n` are in `data/params.json` (`pseudocount`: `<value>`, `min_cpm`: `<value>`, `min_samples`: `<value>`, `top_n`: `<value>`).
-They are read by `main()` and passed to the methods; they are not typed into the methods.
+Our pseudocount, min_cpm, min_samples and top_n are defined in data/params.json:
+
+- pseudocount: 2.0
+- min_cpm: 10000
+- min_samples: 6
+- top_n: 7
+
+They are read by main() and passed to the methods; they are not typed directly into the methods.
 
 ## Design
 
@@ -70,9 +76,10 @@ expression in these synthetic data; this ranking is not a significance claim.
 
 | Member | Main contributions | Commits |
 |---|---|---|
-| Guo Kexin (X26EC0009) | Implemented `rank_genes()`; added ranking tests; wrote `docs/interpretation.md` and contribution notes | 1 |
-| Nur Athirah binti Abasa (A24CS0158) | Implemented `with_metadata()`, `group_summary()`, `to_csv()` and `export_ranking()`; wrote tests for them in `tests/test_a2_expression.py`; maintained `AI_USE_LOG.md`; ran `ruff check src` | `<number>` |
-| Abdul Rasyid bin Abd Ghani (A24CS0030) | Implemented `counts_to_dataset()`, `cpm()`, `log2()`, `zscore()` and `filter_genes()`; added unit tests for normalisation, filtering, and immutability in `tests/test_a2_expression.py`; drafted and completed `README.md` sections | `<number>` |
+| Nur Syafiqah binti Abdul Malek (A24CS0167) | Coordinated the group, implemented data cleaning and the ExpressionDataset class (T1), and contributed to testing and code quality | 8 |
+| Guo Kexin (X26EC0009) | Implemented `rank_genes()`; added ranking tests; wrote `docs/interpretation.md` and contribution notes | 3 |
+| Nur Athirah binti Abasa (A24CS0158) | Implemented `with_metadata()`, `group_summary()`, `to_csv()` and `export_ranking()`; wrote tests for them in `tests/test_a2_expression.py`; maintained `AI_USE_LOG.md`; ran `ruff check src` | 10 |
+| Abdul Rasyid bin Abd Ghani (A24CS0030) | Implemented `counts_to_dataset()`, `cpm()`, `log2()`, `zscore()` and `filter_genes()`; added unit tests for normalisation, filtering, and immutability in `tests/test_a2_expression.py`; drafted and completed `README.md` sections | 5 |
 
 ## AI use
 
